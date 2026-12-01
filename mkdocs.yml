@@ -47,6 +47,13 @@ nav:
 # Theme configuration
 theme:
   name: material
+  # `variant: classic` tells Zensical to render the Material-for-MkDocs look;
+  # mkdocs-material itself ignores this key (harmless under the old builder).
+  variant: classic
+  # overrides/main.html extends base.html's extrahead block for the social
+  # preview meta tags (og:image / twitter:image, driven by each page's
+  # `image:` frontmatter) described further down near `hooks:`.
+  custom_dir: overrides
   # Once a logo is generated, point this at docs/img/logo.png or a mascot pose:
   # logo: img/logo.png
   # favicon: img/favicon.ico
@@ -112,17 +119,36 @@ extra_css:
 # extra_javascript:
 #   - js/extra.js
 
-# Exclude prompt scratch files and TODOs from build/search/sitemap
+# Exclude prompt scratch files and TODOs from build/search/sitemap.
+# Globs are substring-match (**/*image-prompt*.md), not prefix-anchored, so a
+# file like `cover-image-prompt.md` or `mascot-image-prompts.md` is still
+# caught even though it doesn't start with the matched word.
 exclude_docs: |
-  **/image-prompt*.md
-  **/image-prompts*.md
-  **/cover-prompt.md
+  **/*image-prompt*.md
+  **/*image-prompts*.md
+  **/*cover-prompt*.md
+  **/*cover-image-prompt*.md
   **/TODO.md
+  **/TODO.txt
 
-# Rebuild on changes during `mkdocs serve`
-watch:
-  - docs
-  - mkdocs.yml
+# No `watch:` block: both builders already watch docs_dir and the config
+# file natively, with or without an explicit `watch:` entry for them --
+# confirmed in mkdocs's own commands/serve.py (calls server.watch(docs_dir)
+# and server.watch(config.config_file_path) unconditionally, before the
+# user's `watch:` list is even applied) and in zensical's config.py ("Rust
+# already watches the theme directories and the config file"). A `watch:`
+# entry matching the config's own filename (`mkdocs.yml`) used to also
+# trigger a real Zensical bug (zensical/zensical#934), fixed upstream in
+# v0.0.62 -- but the `watch:` block itself was always redundant on both
+# builders, bug or no bug.
+
+# MkDocs-only guard: log a warning when someone previews this book with
+# `mkdocs serve`. MkDocs doesn't rewrite relative <iframe src> paths, so
+# MicroSims embedded from top-level pages would show as broken frames there.
+# Zensical never loads `hooks:` entries, and the hook stays silent on
+# `mkdocs build`, so `mkdocs build --strict` is unaffected.
+hooks:
+  - hooks/mkdocs_serve_warning.py
 
 # Extra
 extra:
